@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiLakin — Generator Laporan Kinerja Triwulan ASN e-Kinerja BKN</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f5142'/%3E%3Cpath d='M10 8h8l4 4v12a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M12 16h8M12 20h5' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <meta name="description" content="Atur RHK terlebih dahulu, cicil foto dokumentasi harian per RHK sebagai draf tersimpan aman, lalu finalisasi menjadi satu file utuh per RHK ke Google Drive sesuai format e-Kinerja BKN." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <!-- TOP NAVIGATION BAR -->
+  <header class="topbar" id="app-topbar">
+    <div class="topbar-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="8" y1="13" x2="16" y2="13" />
+          <line x1="8" y1="17" x2="13" y2="17" />
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <h1 class="brand-title">SiLakin</h1>
+        <p class="brand-subtitle">Laporan Triwulan Per-RHK e-Kinerja</p>
+      </div>
+    </div>
+
+    <div class="topbar-period" role="group" aria-label="Pilih periode triwulan">
+      <div class="quarter-switch" id="quarter-switch">
+        <button type="button" class="quarter-btn active" data-quarter="I" id="btn-tw-1">TW I</button>
+        <button type="button" class="quarter-btn" data-quarter="II" id="btn-tw-2">TW II</button>
+        <button type="button" class="quarter-btn" data-quarter="III" id="btn-tw-3">TW III</button>
+        <button type="button" class="quarter-btn" data-quarter="IV" id="btn-tw-4">TW IV</button>
+      </div>
+      <select id="select-year" class="year-select" aria-label="Pilih tahun laporan">
+        <option value="2025">2025</option>
+        <option value="2026" selected>2026</option>
+        <option value="2027">2027</option>
+      </select>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" class="btn-ghost" id="btn-open-template" title="Lihat template dokumen">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="hide-sm">Template</span>
+      </button>
+
+      <button type="button" class="btn-ghost" id="btn-open-ai" title="Pengaturan AI Vision deskripsi otomatis">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8L12 14.6l-4.9 3.6 1.9-5.8L4.1 8.8h6.1L12 3z"/></svg>
+        <span class="hide-sm" id="ai-mode-label">AI Deskripsi</span>
+      </button>
+
+      <button type="button" class="btn-drive" id="btn-open-drive">
+        <span class="drive-dot" id="drive-status-dot"></span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 19h20L12 2z" opacity="0.25"/><path d="M8.5 3.5l7 12H22l-7-12H8.5z"/><path d="M7.3 5.5L2 14.5l3.5 6 5.3-9-3.5-6z"/><path d="M8.8 17L6.5 21h12l2.3-4H8.8z"/></svg>
+        <span id="drive-btn-label">Hubungkan Drive</span>
+      </button>
+
+      <button type="button" class="btn-primary" id="btn-generate-upload">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>Finalisasi RHK &amp; Drive</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MOBILE VIEW SWITCHER -->
+  <div class="mobile-switcher" id="mobile-switcher">
+    <button type="button" class="mobile-tab active" data-view="editor" id="mobile-tab-editor">Editor Laporan</button>
+    <button type="button" class="mobile-tab" data-view="preview" id="mobile-tab-preview">Pratinjau Dokumen</button>
+  </div>
+
+  <!-- MAIN SPLIT STUDIO -->
+  <main class="studio-layout" id="studio-layout">
+    <!-- LEFT COLUMN: RHK-FIRST EDITOR PANEL -->
+    <section class="editor-panel" aria-label="Alur penyusunan laporan per RHK">
+      <!-- STEP TABS (RHK-FIRST ORDER) -->
+      <nav class="step-tabs" role="tablist" aria-label="Tahapan penyusunan laporan">
+        <button type="button" role="tab" aria-selected="true" class="step-tab active" data-tab="rhk" id="tab-rhk">
+          <span class="step-num">1</span>
+          <span>Atur RHK</span>
+          <span class="step-count" id="count-rhk">0</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="step-tab" data-tab="identity" id="tab-identity">
+          <span class="step-num">2</span>
+          <span>Identitas &amp; Kop</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="step-tab" data-tab="photos" id="tab-photos">
+          <span class="step-num">3</span>
+          <span>Cicil Foto</span>
+          <span class="step-count" id="count-photos">0</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="step-tab" data-tab="export" id="tab-export">
+          <span class="step-num">4</span>
+          <span>Finalisasi</span>
+        </button>
+      </nav>
+
+      <!-- ACTIVE RHK CONTEXT & DRAFT SAVE BAR -->
+      <div class="active-rhk-bar" id="active-rhk-bar">
+        <div class="active-rhk-select-wrap">
+          <span class="bar-label">Folder RHK:</span>
+          <select id="active-rhk-switcher" class="bar-select" aria-label="Pilih folder RHK aktif"></select>
+          <span class="rhk-status-chip draft" id="active-rhk-status-chip">Draf</span>
+        </div>
+        <div class="save-indicator" id="save-indicator" title="Draf tersimpan otomatis di perangkat melalui IndexedDB">
+          <span class="save-dot"></span>
+          <span id="save-indicator-text">Tersimpan</span>
+        </div>
+      </div>
+
+      <!-- TAB 1: ATUR RHK (FOLDER INDEX PER TRIWULAN) -->
+      <div class="tab-pane active" id="pane-rhk" role="tabpanel" aria-labelledby="tab-rhk">
+        <div class="pane-intro">
+          <div>
+            <h2>1. Atur Daftar RHK Triwulan</h2>
+            <p>Buat atau pilih folder RHK sesuai SKP Anda. Setiap RHK memiliki ruang draf foto harian terpisah dan dikompilasi menjadi 1 file laporan utuh.</p>
+          </div>
+          <button type="button" class="btn-secondary-sm" id="btn-add-rhk">+ RHK Baru</button>
+        </div>
+
+        <div class="rhk-list" id="rhk-list">
+          <!-- Rendered by app.js -->
+        </div>
+
+        <div class="step-footer-nav">
+          <button type="button" class="btn-primary" id="btn-next-to-identity">
+            Lanjutkan ke Identitas &amp; Kop →
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 2: IDENTITAS & KOP (TERARAH OLEH RHK AKTIF) -->
+      <div class="tab-pane" id="pane-identity" role="tabpanel" aria-labelledby="tab-identity">
+        <div class="pane-intro">
+          <div>
+            <h2>2. Identitas &amp; Kop Instansi</h2>
+            <p>Profil pegawai &amp; atasan berlaku untuk semua RHK. Sub-unit dan nomor laporan di bawah otomatis diarahkan mengikuti RHK aktif.</p>
+          </div>
+          <button type="button" class="btn-text" id="btn-reset-demo-profile">Isi Contoh</button>
+        </div>
+
+        <!-- Per-RHK Directed Header Card -->
+        <div class="directed-box" id="directed-rhk-box">
+          <div class="directed-box-head">
+            <strong id="directed-rhk-code">RHK-01</strong>
+            <span>Penyesuaian Kop &amp; Nomor Sesuai RHK Aktif</span>
+          </div>
+          <p class="directed-rhk-title" id="directed-rhk-title">-</p>
+          <div class="field-grid">
+            <div class="field field-full">
+              <label for="rhk-custom-unit">Sub-Unit / Tim Kerja pada Kop (Opsional)</label>
+              <input type="text" id="rhk-custom-unit" placeholder="Contoh: Tim Kerja Layanan E-Government" />
+            </div>
+            <div class="field field-full">
+              <label for="rhk-custom-nomor">Nomor Laporan Khusus RHK Ini</label>
+              <input type="text" id="rhk-custom-nomor" placeholder="090/RHK-01/TW1/EGOV/2026" />
+            </div>
+            <div class="field field-full">
+              <label for="rhk-custom-dasar">Dasar Khusus / Surat Tugas RHK (Opsional)</label>
+              <input type="text" id="rhk-custom-dasar" placeholder="Contoh: Surat Tugas Kepala Dinas Nomor ..." />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="section-heading">Kop Surat Instansi (Utama)</h3>
+          <div class="logo-upload-row">
+            <div class="logo-preview-box" id="logo-preview-box">
+              <img id="logo-preview-img" alt="Logo instansi" hidden />
+              <svg id="logo-placeholder-svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z" />
+              </svg>
+            </div>
+            <div class="logo-upload-controls">
+              <label for="logo-file-input" class="btn-secondary-sm">Upload Logo Instansi</label>
+              <input type="file" id="logo-file-input" accept="image/*" hidden />
+              <button type="button" class="btn-text-danger" id="btn-remove-logo" hidden>Hapus Logo</button>
+              <p class="field-hint">Tampil di sisi kiri Kop Surat untuk seluruh dokumen RHK.</p>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field field-full">
+              <label for="kop-instansi">Pemerintah / Kementerian / Lembaga</label>
+              <input type="text" id="kop-instansi" placeholder="PEMERINTAH KABUPATEN / KOTA ..." />
+            </div>
+            <div class="field field-full">
+              <label for="kop-unit">Nama Dinas / Badan / Unit Kerja</label>
+              <input type="text" id="kop-unit" placeholder="DINAS KOMUNIKASI DAN INFORMATIKA" />
+            </div>
+            <div class="field field-full">
+              <label for="kop-alamat">Alamat Kantor</label>
+              <input type="text" id="kop-alamat" placeholder="Jl. Merdeka No. 12, Kode Pos ..." />
+            </div>
+            <div class="field">
+              <label for="kop-telepon">Telepon / Pos-el</label>
+              <input type="text" id="kop-telepon" placeholder="(021) 123456 | email@instansi.go.id" />
+            </div>
+            <div class="field">
+              <label for="kop-website">Laman Resmi</label>
+              <input type="text" id="kop-website" placeholder="https://instansi.go.id" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="section-heading">Pegawai yang Dinilai (ASN)</h3>
+          <div class="field-grid">
+            <div class="field field-full">
+              <label for="peg-nama">Nama Lengkap &amp; Gelar</label>
+              <input type="text" id="peg-nama" placeholder="Nama Pegawai, S.Kom." />
+            </div>
+            <div class="field">
+              <label for="peg-nip">NIP (18 Digit)</label>
+              <input type="text" id="peg-nip" placeholder="19920415 202012 1 004" />
+            </div>
+            <div class="field">
+              <label for="peg-pangkat">Pangkat / Gol. Ruang</label>
+              <input type="text" id="peg-pangkat" placeholder="Penata Muda Tk. I / III/b" />
+            </div>
+            <div class="field">
+              <label for="peg-jabatan">Jabatan</label>
+              <input type="text" id="peg-jabatan" placeholder="Pranata Komputer Ahli Pertama" />
+            </div>
+            <div class="field">
+              <label for="peg-unit">Unit Kerja / Bidang</label>
+              <input type="text" id="peg-unit" placeholder="Bidang Layanan E-Government" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="section-heading">Pejabat Penilai Kinerja (Atasan Langsung)</h3>
+          <div class="field-grid">
+            <div class="field field-full">
+              <label for="atasan-nama">Nama Lengkap &amp; Gelar</label>
+              <input type="text" id="atasan-nama" placeholder="Nama Atasan, M.Si." />
+            </div>
+            <div class="field">
+              <label for="atasan-nip">NIP (18 Digit)</label>
+              <input type="text" id="atasan-nip" placeholder="19780820 200501 1 009" />
+            </div>
+            <div class="field">
+              <label for="atasan-pangkat">Pangkat / Gol. Ruang</label>
+              <input type="text" id="atasan-pangkat" placeholder="Pembina / IV/a" />
+            </div>
+            <div class="field field-full">
+              <label for="atasan-jabatan">Jabatan Atasan Langsung</label>
+              <input type="text" id="atasan-jabatan" placeholder="Kepala Bidang Layanan E-Government" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="section-heading">Pengesahan Dokumen</h3>
+          <div class="field-grid">
+            <div class="field">
+              <label for="meta-kota">Kota Penandatanganan</label>
+              <input type="text" id="meta-kota" placeholder="Bandung" />
+            </div>
+            <div class="field">
+              <label for="meta-tanggal">Tanggal Pengesahan Laporan</label>
+              <input type="date" id="meta-tanggal" />
+            </div>
+          </div>
+        </div>
+
+        <div class="step-footer-nav">
+          <button type="button" class="btn-secondary" data-goto-tab="rhk">← Kembali ke RHK</button>
+          <button type="button" class="btn-primary" data-goto-tab="photos">Lanjutkan ke Cicil Foto →</button>
+        </div>
+      </div>
+
+      <!-- TAB 3: CICIL FOTO HARIAN PER RHK -->
+      <div class="tab-pane" id="pane-photos" role="tabpanel" aria-labelledby="tab-photos">
+        <div class="pane-intro">
+          <div>
+            <h2>3. Cicil Foto Dokumentasi Harian</h2>
+            <p>Tambahkan foto kapan saja untuk folder RHK aktif. Semua foto otomatis tersimpan di perangkat (IndexedDB) sehingga dapat dilanjutkan di lain hari.</p>
+          </div>
+          <div class="analysis-indicator" id="analysis-engine-badge" title="Klik untuk mengatur AI Vision">
+            <span class="indicator-dot"></span>
+            <span id="analysis-engine-text">Analisis Lokal Aktif</span>
+          </div>
+        </div>
+
+        <label class="dropzone" id="photo-dropzone" for="photo-file-input">
+          <input type="file" id="photo-file-input" accept="image/*" multiple hidden />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+          </div>
+          <div class="dropzone-text">
+            <strong id="dropzone-target-label">Tambah foto ke folder RHK-01</strong>
+            <span>Tarik &amp; letakkan foto harian (JPG/PNG/WebP). Tanggal EXIF &amp; deskripsi formal disusun otomatis.</span>
+          </div>
+          <div class="dropzone-actions">
+            <span class="btn-secondary-inline">+ Tambah Foto Harian</span>
+          </div>
+        </label>
+
+        <div class="list-toolbar">
+          <div class="list-summary">
+            <strong id="photo-summary-text">0 Foto pada RHK Aktif</strong>
+            <span id="photo-period-hint">Periode Triwulan I 2026 · Draf Tersimpan</span>
+          </div>
+          <div class="toolbar-btns">
+            <label class="filter-toggle-sm" title="Tampilkan semua foto lintas RHK">
+              <input type="checkbox" id="toggle-show-all-photos" />
+              <span>Semua RHK</span>
+            </label>
+            <button type="button" class="btn-text" id="btn-redescribe-all" title="Buat ulang deskripsi otomatis foto yang tampil">↻ Deskripsikan Ulang</button>
+            <button type="button" class="btn-text" id="btn-load-samples" title="Muat contoh foto dokumentasi ASN">Contoh</button>
+          </div>
+        </div>
+
+        <div class="activity-list" id="activity-list">
+          <!-- Rendered by app.js -->
+        </div>
+
+        <div class="step-footer-nav">
+          <button type="button" class="btn-secondary" id="btn-save-draft-now">Simpan Draf Sekarang</button>
+          <button type="button" class="btn-primary" data-goto-tab="export">Lanjut ke Finalisasi →</button>
+        </div>
+      </div>
+
+      <!-- TAB 4: FINALISASI & ARSIP PER RHK -->
+      <div class="tab-pane" id="pane-export" role="tabpanel" aria-labelledby="tab-export">
+        <div class="pane-intro">
+          <div>
+            <h2>4. Finalisasi &amp; Upload Per-RHK</h2>
+            <p>Akhiri proses cicilan foto untuk mengompilasi setiap RHK menjadi <strong>1 file dokumen utuh</strong> di folder Google Drive yang terindeks.</p>
+          </div>
+          <button type="button" class="btn-secondary-sm" id="btn-auto-summary">Susun Evaluasi</button>
+        </div>
+
+        <!-- Per-RHK Finalization Status Table -->
+        <div class="form-section">
+          <div class="section-head-inline">
+            <h3 class="section-heading">Daftar Dokumen RHK Triwulan Ini</h3>
+            <span class="storage-chip" id="storage-usage-chip">IndexedDB Aktif</span>
+          </div>
+          <div class="rhk-finalize-list" id="rhk-finalize-list">
+            <!-- Rendered by app.js -->
+          </div>
+        </div>
+
+        <!-- Draft Backup & Restore -->
+        <div class="form-section">
+          <h3 class="section-heading">Simpan &amp; Cadangkan Draf Cicilan</h3>
+          <p class="field-hint" style="margin-top:-6px;margin-bottom:10px;">
+            Draf foto tersimpan otomatis di perangkat ini. Anda juga bisa mengunduh file cadangan <code>.json</code> jika ingin melanjutkan di komputer lain.
+          </p>
+          <div class="backup-row">
+            <button type="button" class="btn-secondary-sm" id="btn-backup-draft">Unduh Cadangan Draf (.json)</button>
+            <label for="restore-draft-input" class="btn-secondary-sm" style="cursor:pointer;">Muat Cadangan Draf</label>
+            <input type="file" id="restore-draft-input" accept="application/json,.json" hidden />
+          </div>
+        </div>
+
+        <!-- Evaluation for Active RHK -->
+        <div class="form-section">
+          <h3 class="section-heading">Evaluasi &amp; Tindak Lanjut (<span id="eval-active-rhk-code">RHK-01</span>)</h3>
+          <div class="field">
+            <label for="text-ringkasan">Ringkasan Capaian Kinerja RHK Ini</label>
+            <textarea id="text-ringkasan" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label for="text-kendala">Kendala / Hambatan</label>
+            <textarea id="text-kendala" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label for="text-tindak-lanjut">Rencana Tindak Lanjut</label>
+            <textarea id="text-tindak-lanjut" rows="2"></textarea>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label for="select-predikat">Predikat Hasil Kerja</label>
+              <select id="select-predikat">
+                <option value="Sesuai Ekspektasi">Sesuai Ekspektasi</option>
+                <option value="Di Atas Ekspektasi">Di Atas Ekspektasi</option>
+                <option value="Di Bawah Ekspektasi">Di Bawah Ekspektasi</option>
+                <option value="">Kosongkan (Diisi Pimpinan)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="select-layout-mode">Format Dokumen</label>
+              <select id="select-layout-mode">
+                <option value="lengkap">Lengkap (PermenPAN RB 6/2022)</option>
+                <option value="ringkas">Ringkas (Bukti Dukung Foto)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drive Folder Tree Preview & Actions -->
+        <div class="form-section">
+          <h3 class="section-heading">Struktur Folder Google Drive &amp; Ekspor</h3>
+          <pre class="drive-tree-box" id="drive-tree-preview"></pre>
+
+          <div class="field-grid" style="margin-top:10px;">
+            <div class="field field-full">
+              <label for="export-filename">Nama File Laporan (RHK Aktif)</label>
+              <input type="text" id="export-filename" />
+            </div>
+            <div class="field">
+              <label for="export-drive-format">Format Upload Google Drive</label>
+              <select id="export-drive-format">
+                <option value="gdoc">Google Docs (Dapat Diedit)</option>
+                <option value="docx">Microsoft Word (.docx)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="export-photo-layout">Tata Letak Foto</label>
+              <select id="export-photo-layout">
+                <option value="detail">Kartu Detail (1 Foto/Baris)</option>
+                <option value="grid">Grid Rapi (2 Foto/Baris)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="export-actions-row">
+            <button type="button" class="btn-primary btn-lg" id="btn-generate-upload-bottom">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span id="btn-finalize-single-label">Finalisasi &amp; Upload RHK-01 ke Drive</span>
+            </button>
+            <button type="button" class="btn-secondary" id="btn-batch-finalize-all" style="width:100%;">
+              Proses &amp; Finalisasi Semua RHK (1 File Utuh per RHK)
+            </button>
+            <div class="export-secondary-row">
+              <button type="button" class="btn-secondary" id="btn-download-docx">Unduh .docx</button>
+              <button type="button" class="btn-secondary" id="btn-print-pdf">Cetak / PDF</button>
+              <button type="button" class="btn-secondary" id="btn-download-md">Unduh .md</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: LIVE A4 DOCUMENT PREVIEW -->
+    <aside class="preview-panel" aria-label="Pratinjau langsung dokumen laporan A4">
+      <div class="preview-toolbar">
+        <div class="preview-toolbar-left">
+          <div class="scope-switch" role="group" aria-label="Cakupan pratinjau">
+            <button type="button" class="scope-btn active" data-scope="rhk" id="btn-scope-rhk">RHK Aktif</button>
+            <button type="button" class="scope-btn" data-scope="all" id="btn-scope-all">Semua RHK</button>
+          </div>
+          <select id="select-doc-font" class="toolbar-select" aria-label="Pilih huruf dokumen">
+            <option value="serif">Tata Naskah (Serif)</option>
+            <option value="sans">Modern (Sans)</option>
+          </select>
+        </div>
+        <div class="preview-toolbar-right">
+          <button type="button" class="icon-btn" id="btn-zoom-out" title="Perkecil pratinjau" aria-label="Perkecil pratinjau">−</button>
+          <span class="zoom-label" id="zoom-label">100%</span>
+          <button type="button" class="icon-btn" id="btn-zoom-in" title="Perbesar pratinjau" aria-label="Perbesar pratinjau">+</button>
+          <span class="toolbar-divider"></span>
+          <button type="button" class="toolbar-action" id="btn-preview-docx" title="Unduh file Word .docx">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>.DOCX</span>
+          </button>
+          <button type="button" class="toolbar-action" id="btn-preview-print" title="Cetak atau Simpan PDF">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="preview-scroll" id="preview-scroll">
+        <div class="paper-zoom-wrapper" id="paper-zoom-wrapper">
+          <article class="doc-paper font-serif" id="live-document">
+            <!-- Live A4 Document rendered by document-renderer.js -->
+          </article>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL: GOOGLE DRIVE CONNECTION & SETTINGS -->
+  <div class="modal-backdrop" id="modal-drive" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-drive-title">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-drive-title">Koneksi Google Drive</h3>
+          <p class="modal-sub">Otomatis membuat subfolder per RHK dan mengunggah laporan final Anda.</p>
+        </div>
+        <button type="button" class="modal-close" data-close="modal-drive" aria-label="Tutup">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="drive-account-card" id="drive-account-card" hidden>
+          <div class="drive-account-info">
+            <div class="account-avatar" id="drive-avatar">G</div>
+            <div>
+              <strong id="drive-user-name">Terhubung ke Google Drive</strong>
+              <p id="drive-user-email">email@gmail.com</p>
+            </div>
+          </div>
+          <button type="button" class="btn-text-danger" id="btn-drive-disconnect">Putuskan</button>
+        </div>
+
+        <div class="field">
+          <label for="gdrive-client-id">Google OAuth 2.0 Client ID</label>
+          <input type="text" id="gdrive-client-id" placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com" />
+          <p class="field-hint">Scope aman: <code>drive.file</code> (hanya mengakses folder &amp; file buatan SiLakin).</p>
+        </div>
+
+        <div class="field">
+          <label for="gdrive-folder-name">Folder Utama di Google Drive</label>
+          <input type="text" id="gdrive-folder-name" value="Laporan e-Kinerja ASN" />
+          <p class="field-hint">Struktur: <code>[Utama] / [Tahun] / Triwulan [X] / [RHK-01 - Judul]</code></p>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="gdrive-share-anyone" checked />
+          <span>Aktifkan izin <strong>"Siapa saja dengan link dapat melihat"</strong> untuk penilai e-Kinerja BKN.</span>
+        </label>
+
+        <details class="setup-accordion">
+          <summary>Panduan singkat membuat OAuth Client ID di Google Cloud</summary>
+          <ol>
+            <li>Buka <strong>console.cloud.google.com</strong> lalu buat/pilih proyek.</li>
+            <li>Aktifkan <strong>Google Drive API</strong> pada menu <em>APIs &amp; Services → Library</em>.</li>
+            <li>Atur <em>OAuth consent screen</em> → External → tambahkan email Anda sebagai <em>Test user</em>.</li>
+            <li>Buat <em>Credentials → OAuth client ID → Web application</em>.</li>
+            <li>Tambahkan origin ini ke <strong>Authorized JavaScript origins</strong>: <code id="current-origin-code">http://localhost:8090</code></li>
+            <li>Salin Client ID dan tempel pada kolom di atas.</li>
+          </ol>
+        </details>
+
+        <div class="drive-status-msg" id="drive-connect-msg" hidden></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" data-close="modal-drive">Tutup</button>
+        <button type="button" class="btn-primary" id="btn-drive-connect-action">Hubungkan Google Drive</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FINALIZE & UPLOAD PROGRESS -->
+  <div class="modal-backdrop" id="modal-upload" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-upload-title">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-upload-title">Memfinalisasi Laporan RHK</h3>
+          <p class="modal-sub" id="modal-upload-subtitle">Menyusun satu dokumen utuh beserta seluruh cicilan foto harian...</p>
+        </div>
+        <button type="button" class="modal-close" data-close="modal-upload" aria-label="Tutup">×</button>
+      </div>
+      <div class="modal-body">
+        <ul class="upload-steps" id="upload-steps">
+          <li data-step="build"><span class="step-state"></span> Mengompilasi 1 file utuh per RHK (.docx / Google Docs)</li>
+          <li data-step="folder"><span class="step-state"></span> Menyiapkan subfolder terindeks RHK di Google Drive</li>
+          <li data-step="upload"><span class="step-state"></span> Mengunggah dokumen final ke Google Drive</li>
+          <li data-step="share"><span class="step-state"></span> Mengatur tautan bukti dukung e-Kinerja BKN</li>
+        </ul>
+
+        <div class="upload-result-box" id="upload-result-box" hidden>
+          <div class="result-label" id="upload-result-label">Tautan Bukti Dukung Google Drive</div>
+          <div class="link-copy-row">
+            <input type="text" id="upload-result-url" readonly />
+            <button type="button" class="btn-primary btn-sm" id="btn-copy-drive-link">Salin Link</button>
+          </div>
+          <div class="result-links">
+            <a id="upload-open-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary-sm">Buka di Google Drive ↗</a>
+            <button type="button" class="btn-secondary-sm" id="btn-result-download-docx">Unduh Salinan .docx</button>
+          </div>
+        </div>
+
+        <div class="batch-results-list" id="batch-results-list" hidden></div>
+
+        <div class="upload-fallback-note" id="upload-fallback-note" hidden></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btn-upload-connect-now" hidden>Hubungkan Google Drive</button>
+        <button type="button" class="btn-primary" data-close="modal-upload">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AI VISION SETTINGS -->
+  <div class="modal-backdrop" id="modal-ai" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-ai-title">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-ai-title">Pengaturan Deskripsi Foto Otomatis</h3>
+          <p class="modal-sub">Berfungsi instan tanpa API key, atau tingkatkan akurasi membaca isi foto dengan Gemini Vision.</p>
+        </div>
+        <button type="button" class="modal-close" data-close="modal-ai" aria-label="Tutup">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-callout">
+          <strong>Mode Aktif:</strong> <span id="ai-modal-current-mode">Analisis Visual Lokal + EXIF (Gratis &amp; Offline)</span>
+          <p>Sistem membaca tanggal/GPS EXIF, kata kunci nama file, komposisi visual, dan konteks RHK aktif.</p>
+        </div>
+
+        <div class="field">
+          <label for="ai-gemini-key">Gemini API Key (Opsional)</label>
+          <input type="password" id="ai-gemini-key" placeholder="AIzaSy..." autocomplete="off" />
+          <p class="field-hint">Key disimpan lokal di perangkat Anda dan hanya dikirim ke Google Gemini.</p>
+        </div>
+
+        <div class="field">
+          <label for="ai-gemini-model">Model Gemini Vision</label>
+          <select id="ai-gemini-model">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Cepat &amp; Disarankan)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="ai-default-tone">Gaya Bahasa Deskripsi Otomatis</label>
+          <select id="ai-default-tone">
+            <option value="lengkap">Naratif Lengkap (Baku Kedinasan)</option>
+            <option value="ringkas">Formal Ringkas (1–2 Kalimat)</option>
+            <option value="poin">Poin Bukti Dukung e-Kinerja</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-text-danger" id="btn-clear-ai-key">Hapus API Key</button>
+        <button type="button" class="btn-primary" id="btn-save-ai">Simpan Pengaturan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TEMPLATE PREVIEW -->
+  <div class="modal-backdrop" id="modal-template" hidden>
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="modal-template-title">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-template-title">Template Laporan Triwulan Per-RHK (e-Kinerja BKN)</h3>
+          <p class="modal-sub">Format baku mengacu pada PermenPAN RB Nomor 6 Tahun 2022.</p>
+        </div>
+        <button type="button" class="modal-close" data-close="modal-template" aria-label="Tutup">×</button>
+      </div>
+      <div class="modal-body">
+        <pre class="template-code-view" id="template-code-view"></pre>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btn-copy-template">Salin Template</button>
+        <button type="button" class="btn-primary" id="btn-download-template-modal">Unduh Template (.md)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div class="modal-backdrop" id="modal-lightbox" hidden>
+    <div class="lightbox-card">
+      <button type="button" class="lightbox-close" data-close="modal-lightbox" aria-label="Tutup pratinjau foto">×</button>
+      <img id="lightbox-img" alt="Pratinjau foto kegiatan" />
+      <p id="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <!-- TOAST STACK -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
